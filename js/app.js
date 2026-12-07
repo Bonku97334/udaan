@@ -11,6 +11,7 @@ import {
   getTodayKolkata
 } from './ui/dashboard.js';
 import { openAddForm } from './ui/forms.js';
+import { renderCategoryScreen } from './ui/lists.js';
 
 const CATEGORIES = [
   'Task',
@@ -25,6 +26,7 @@ const CATEGORIES = [
 
 const state = {
   route: 'home',
+  activeCategory: null,
   pinBuffer: '',
   isFirstRun: false,
   dashboardData: null,
@@ -296,10 +298,18 @@ function openTaskDetailModal(task) {
 }
 
 /* ============================================================================
-   NAVIGATION & SCREENS (Dashboard active; Step 4 adds full List Screens)
+   NAVIGATION & SCREENS
    ========================================================================== */
 
+async function refreshDashboardCache() {
+  const res = await Api.getDashboard(getTodayKolkata());
+  if (res.ok) {
+    state.dashboardData = res.data;
+  }
+}
+
 async function loadHome() {
+  state.activeCategory = null;
   const main = document.getElementById('mainContent');
   if (!state.dashboardData) {
     renderDashboardSkeleton(main);
@@ -323,13 +333,27 @@ async function loadHome() {
 
 function openCategory(categoryName) {
   const main = document.getElementById('mainContent');
+  if (CATEGORIES.includes(categoryName)) {
+    state.route = 'category';
+    state.activeCategory = categoryName;
+    renderCategoryScreen(main, categoryName, {
+      navigate,
+      openModal,
+      closeModal,
+      showToast,
+      getLists: () => (state.dashboardData && state.dashboardData.lists) || {},
+      refreshDashboardCache
+    });
+    return;
+  }
+
   main.innerHTML = `
     <div class="card">
       <div class="section-header">
         <h2 class="section-title">${categoryName}</h2>
         <button type="button" class="view-all-btn" id="backHomeBtn">Back to Home</button>
       </div>
-      <p class="empty-state">${categoryName} list view will be wired in Step 4. Tap the + button below to add entries now!</p>
+      <p class="empty-state">${categoryName} will be wired in upcoming steps.</p>
     </div>
   `;
   document.getElementById('backHomeBtn').addEventListener('click', () => navigate('home'));
@@ -337,6 +361,7 @@ function openCategory(categoryName) {
 
 export function navigate(route) {
   state.route = route;
+  state.activeCategory = null;
   document.querySelectorAll('.bottom-nav .nav-item').forEach((btn) => {
     btn.classList.toggle('active', btn.getAttribute('data-route') === route);
   });
@@ -461,7 +486,11 @@ document.addEventListener('DOMContentLoaded', () => {
           closeModal,
           showToast,
           onSaved: () => {
-            if (state.route === 'home') loadHome();
+            if (state.route === 'home') {
+              loadHome();
+            } else if (state.route === 'category' && state.activeCategory) {
+              openCategory(state.activeCategory);
+            }
           }
         });
       });
