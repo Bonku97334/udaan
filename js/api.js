@@ -246,5 +246,13 @@ export const Api = {
       { category, id },
       { queueIfOffline: true }
     );
+  },
+
+  reorderRecords(category, orderedIds) {
+    return this.request(
+      'reorder',
+      { category, orderedIds },
+      { queueIfOffline: true }
+    );
   }
 };
