@@ -1,5 +1,5 @@
 /**
- * Udaan — Main Application Controller (State, PIN Auth, Auto-Lock, Routing)
+ * Udaan — Complete Application Controller
  */
 
 import { Api } from './api.js';
@@ -12,6 +12,10 @@ import {
 } from './ui/dashboard.js';
 import { openAddForm } from './ui/forms.js';
 import { renderCategoryScreen } from './ui/lists.js';
+import { renderRemindersScreen, startReminderWatcher } from './ui/reminders.js';
+import { renderCalendarScreen } from './ui/calendar.js';
+import { renderReportsScreen } from './ui/reports.js';
+import { renderSettingsScreen } from './ui/settings.js';
 
 const CATEGORIES = [
   'Task',
@@ -188,6 +192,7 @@ async function submitPin() {
   document.getElementById('lockScreen').classList.add('hidden');
   document.getElementById('appShell').classList.remove('hidden');
   resetIdleTimer();
+  startReminderWatcher(() => state.dashboardData);
 
   if (res.data.firstSetup) {
     showToast('PIN created! Welcome to Udaan.');
@@ -298,7 +303,7 @@ function openTaskDetailModal(task) {
 }
 
 /* ============================================================================
-   NAVIGATION & SCREENS
+   NAVIGATION & ALL SCREENS
    ========================================================================== */
 
 async function refreshDashboardCache() {
@@ -331,12 +336,49 @@ async function loadHome() {
   });
 }
 
-function openCategory(categoryName) {
+function openCategory(targetName) {
   const main = document.getElementById('mainContent');
-  if (CATEGORIES.includes(categoryName)) {
+
+  if (targetName === 'Calendar View') {
+    state.route = 'calendar';
+    state.activeCategory = null;
+    renderCalendarScreen(main, state.dashboardData, {
+      navigate,
+      openCategory,
+      showToast,
+      refreshDashboardCache
+    });
+    return;
+  }
+
+  if (targetName === 'History & Reports') {
+    state.route = 'reports';
+    state.activeCategory = null;
+    renderReportsScreen(main, {
+      navigate,
+      showToast
+    });
+    return;
+  }
+
+  if (targetName === 'Settings') {
+    state.route = 'settings';
+    state.activeCategory = null;
+    renderSettingsScreen(main, state.dashboardData, {
+      navigate,
+      openCategory,
+      showToast,
+      applyTheme,
+      lockApp,
+      refreshDashboardCache
+    });
+    return;
+  }
+
+  if (CATEGORIES.includes(targetName)) {
     state.route = 'category';
-    state.activeCategory = categoryName;
-    renderCategoryScreen(main, categoryName, {
+    state.activeCategory = targetName;
+    renderCategoryScreen(main, targetName, {
       navigate,
       openModal,
       closeModal,
@@ -344,19 +386,7 @@ function openCategory(categoryName) {
       getLists: () => (state.dashboardData && state.dashboardData.lists) || {},
       refreshDashboardCache
     });
-    return;
   }
-
-  main.innerHTML = `
-    <div class="card">
-      <div class="section-header">
-        <h2 class="section-title">${categoryName}</h2>
-        <button type="button" class="view-all-btn" id="backHomeBtn">Back to Home</button>
-      </div>
-      <p class="empty-state">${categoryName} will be wired in upcoming steps.</p>
-    </div>
-  `;
-  document.getElementById('backHomeBtn').addEventListener('click', () => navigate('home'));
 }
 
 export function navigate(route) {
@@ -390,27 +420,7 @@ export function navigate(route) {
   }
 
   if (route === 'reminders') {
-    const reminders = (state.dashboardData && state.dashboardData.upcomingReminders) || [];
-    main.innerHTML = `
-      <div class="card">
-        <div class="section-header">
-          <h2 class="section-title">All Upcoming Reminders</h2>
-        </div>
-        ${reminders.length === 0
-          ? '<div class="empty-state">No upcoming reminders.</div>'
-          : `<div class="reminder-list">
-              ${reminders.map((r) => `
-                <div class="reminder-item">
-                  <div class="reminder-meta">
-                    <p class="reminder-title">${r.title}</p>
-                    <p class="reminder-sub">${r.source} · ${formatDateDisplay(r.date)} at ${formatTime12h(r.time)}</p>
-                  </div>
-                </div>
-              `).join('')}
-            </div>`
-        }
-      </div>
-    `;
+    renderRemindersScreen(main, state.dashboardData, { showToast });
     return;
   }
 
@@ -432,10 +442,14 @@ export function navigate(route) {
 }
 
 /* ============================================================================
-   BOOT
+   BOOT & PWA SERVICE WORKER
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
   applyTheme(Api.getUserMeta().theme || 'dark');
 
   Api.onAuthExpired = (msg) => lockApp(msg || 'Session expired. Enter PIN.');
@@ -463,7 +477,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.id === 'modalOverlay') closeModal();
   });
 
-  // Floating + Universal Add Sheet -> opens any of the 8 Add Forms
   document.getElementById('fabAddBtn').addEventListener('click', () => {
     openModal(
       'Quick Add — Choose Category',
@@ -501,6 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('lockScreen').classList.add('hidden');
     document.getElementById('appShell').classList.remove('hidden');
     resetIdleTimer();
+    startReminderWatcher(() => state.dashboardData);
     navigate('home');
   } else {
     checkBridgeAndInitLock();
