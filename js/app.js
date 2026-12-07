@@ -10,6 +10,7 @@ import {
   formatDateDisplay,
   getTodayKolkata
 } from './ui/dashboard.js';
+import { openAddForm } from './ui/forms.js';
 
 const CATEGORIES = [
   'Task',
@@ -295,7 +296,7 @@ function openTaskDetailModal(task) {
 }
 
 /* ============================================================================
-   NAVIGATION & SCREENS (Dashboard active; Step 3+ adds Forms & Sub-screens)
+   NAVIGATION & SCREENS (Dashboard active; Step 4 adds full List Screens)
    ========================================================================== */
 
 async function loadHome() {
@@ -328,7 +329,7 @@ function openCategory(categoryName) {
         <h2 class="section-title">${categoryName}</h2>
         <button type="button" class="view-all-btn" id="backHomeBtn">Back to Home</button>
       </div>
-      <p class="empty-state">${categoryName} list &amp; add form will be wired in Steps 3–4.</p>
+      <p class="empty-state">${categoryName} list view will be wired in Step 4. Tap the + button below to add entries now!</p>
     </div>
   `;
   document.getElementById('backHomeBtn').addEventListener('click', () => navigate('home'));
@@ -437,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.id === 'modalOverlay') closeModal();
   });
 
-  // Floating + Universal Add Sheet (Step 3 attaches all 8 Add Forms)
+  // Floating + Universal Add Sheet -> opens any of the 8 Add Forms
   document.getElementById('fabAddBtn').addEventListener('click', () => {
     openModal(
       'Quick Add — Choose Category',
@@ -454,8 +455,15 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-add-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const cat = btn.getAttribute('data-add-cat');
-        closeModal();
-        openCategory(cat);
+        const lists = (state.dashboardData && state.dashboardData.lists) || {};
+        openAddForm(cat, lists, {
+          openModal,
+          closeModal,
+          showToast,
+          onSaved: () => {
+            if (state.route === 'home') loadHome();
+          }
+        });
       });
     });
   });
