@@ -220,6 +220,18 @@ export const Api = {
     );
   },
 
+  listRecords(category, filters = {}) {
+    return this.request('list', { category, ...filters });
+  },
+
+  createRecords(category, items) {
+    return this.request(
+      'create',
+      { category, items },
+      { queueIfOffline: true }
+    );
+  },
+
   updateRecord(category, id, updates) {
     return this.request(
       'update',
