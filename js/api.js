@@ -1,7 +1,5 @@
 /**
- * Udaan API Layer
- * - Talks to Google Apps Script via POST with text/plain;charset=utf-8 (no CORS preflight)
- * - Manages session token, read-only local cache, and pending offline mutation queue
+ * Udaan API Layer — Complete Bridge, Cache & Offline Mutation Queue
  */
 
 const STORAGE_KEYS = {
@@ -109,9 +107,7 @@ export const Api = {
     try {
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8'
-        },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
 
@@ -125,7 +121,7 @@ export const Api = {
       }
 
       return result;
-    } catch (err) {
+    } catch {
       if (options.queueIfOffline) {
         this.enqueueMutation(payload);
         return { ok: true, queued: true, data: body };
@@ -147,10 +143,7 @@ export const Api = {
     let synced = 0;
 
     for (const entry of queue) {
-      const freshPayload = {
-        ...entry.payload,
-        token: this.getToken()
-      };
+      const freshPayload = { ...entry.payload, token: this.getToken() };
       try {
         const res = await fetch(this.getScriptUrl(), {
           method: 'POST',
@@ -191,6 +184,18 @@ export const Api = {
     return res;
   },
 
+  changePin(currentPin, newPin) {
+    return this.request('changePin', { currentPin, newPin });
+  },
+
+  updateConfig(updates) {
+    return this.request('updateConfig', { updates });
+  },
+
+  saveList(listName, values) {
+    return this.request('saveList', { listName, values });
+  },
+
   async getDashboard(dateStr) {
     const res = await this.request('getDashboard', { date: dateStr });
     if (res.ok && res.data) {
@@ -213,11 +218,7 @@ export const Api = {
   },
 
   toggleDaily(date, kind, itemId, done) {
-    return this.request(
-      'toggleDaily',
-      { date, kind, itemId, done },
-      { queueIfOffline: true }
-    );
+    return this.request('toggleDaily', { date, kind, itemId, done }, { queueIfOffline: true });
   },
 
   listRecords(category, filters = {}) {
@@ -225,34 +226,26 @@ export const Api = {
   },
 
   createRecords(category, items) {
-    return this.request(
-      'create',
-      { category, items },
-      { queueIfOffline: true }
-    );
+    return this.request('create', { category, items }, { queueIfOffline: true });
   },
 
   updateRecord(category, id, updates) {
-    return this.request(
-      'update',
-      { category, id, updates },
-      { queueIfOffline: true }
-    );
+    return this.request('update', { category, id, updates }, { queueIfOffline: true });
   },
 
   deleteRecord(category, id) {
-    return this.request(
-      'delete',
-      { category, id },
-      { queueIfOffline: true }
-    );
+    return this.request('delete', { category, id }, { queueIfOffline: true });
   },
 
   reorderRecords(category, orderedIds) {
-    return this.request(
-      'reorder',
-      { category, orderedIds },
-      { queueIfOffline: true }
-    );
+    return this.request('reorder', { category, orderedIds }, { queueIfOffline: true });
+  },
+
+  getReport(category, from, to) {
+    return this.request('getReport', { category, from, to });
+  },
+
+  syncCalendar() {
+    return this.request('syncCalendar');
   }
 };
