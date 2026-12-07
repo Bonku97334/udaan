@@ -1,5 +1,5 @@
 /* ============================================================================
-   Udaan — Visual Design System (Dark Navy Default + Light Theme)
+   Udaan — Complete Visual Design System (Dark Navy Default + Light Theme)
    ============================================================================ */
 
 :root {
@@ -558,7 +558,6 @@ body {
   white-space: nowrap;
 }
 
-/* Big >= 44px touch target wrapper for checkboxes */
 .tick-wrap {
   display: inline-flex;
   align-items: center;
@@ -858,7 +857,7 @@ body {
 }
 
 /* ============================================================================
-   STEP 3: ADD FORMS, CURRENCY PREFIX & STAGED BATCH TAGS
+   ADD FORMS, CURRENCY PREFIX & STAGED BATCH TAGS
    ============================================================================ */
 
 .udaan-form {
@@ -981,8 +980,9 @@ select.text-input {
   align-items: center;
   justify-content: center;
 }
+
 /* ============================================================================
-   STEP 4: LIST SCREENS, REORDER CONTROLS, BUDGET GROUPS, NOTES & LOCK ICON
+   LIST SCREENS, REORDER CONTROLS, BUDGET GROUPS, NOTES & LOCK ICON
    ============================================================================ */
 
 .sub-note {
@@ -1105,7 +1105,7 @@ select.text-input {
 }
 
 /* ============================================================================
-   STEPS 6 & 8: CALENDAR VIEW & SETTINGS COLOUR PICKERS
+   CALENDAR VIEW & SETTINGS COLOUR PICKERS
    ============================================================================ */
 
 .cal-nav-bar {
