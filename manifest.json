@@ -1,0 +1,19 @@
+{
+  "name": "Udaan — Discipline Lifts Dreams",
+  "short_name": "Udaan",
+  "description": "Personal life-management web app backed by Google Sheets and Apps Script.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B1730",
+  "theme_color": "#0B1730",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
